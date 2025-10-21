@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ANOPOG WATER BILLING SYSTEM</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.css">
+  <style id="app-style">
+    .auth-container {
+      background: linear-gradient(135deg, #48b1bf, #06beb6);
+      min-height: 100vh;
+    }
+    
+    .logo {
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+    }
+    
+    .auth-card {
+      backdrop-filter: blur(10px);
+      background-color: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+    
+    .water-bg {
+      background: url('https://cdn.pixabay.com/photo/2018/01/14/23/12/nature-3082832_1280.jpg') no-repeat center center;
+      background-size: cover;
+    }
+    
+    .sidebar {
+      background: linear-gradient(180deg, #2c3e50, #1a252f);
+      transition: all 0.3s ease;
+    }
+    
+    .sidebar-item {
+      border-left: 4px solid transparent;
+      transition: all 0.2s ease;
+    }
+    
+    .sidebar-item.active {
+      border-left: 4px solid #48b1bf;
+      background-color: rgba(255,255,255,0.1);
+    }
+    
+    .sidebar-item:hover:not(.active) {
+      background-color: rgba(255,255,255,0.05);
+    }
+    
+    .card {
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+    }
+    
+    .bill-item {
+      border-left: 3px solid #48b1bf;
+    }
+    
+    .bill-overdue {
+      border-left: 3px solid #e53e3e;
+    }
+    
+    .sync-indicator {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+      padding: 8px 15px;
+      border-radius: 30px;
+      font-size: 0.875rem;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    }
+    
+    .online {
+      background-color: #48bb78;
+      color: white;
+    }
+    
+    .offline {
+      background-color: #f56565;
+      color: white;
+    }
+    
+    .syncing {
+      background-color: #ed8936;
+      color: white;
+    }
+    
+    .meter-reading-card {
+      border: 2px dashed #cbd5e0;
+    }
+    
+    .camera-container {
+      aspect-ratio: 3/4;
+      background-color: #edf2f7;
+    }
+    
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(72, 177, 191, 0.7);
+      }
+      70% {
+        box-shadow: 0 0 0 10px rgba(72, 177, 191, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(72, 177, 191, 0);
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-gray-100 h-screen">
+  <!-- Authentication Section -->
+  <div id="auth-section" class="auth-container flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-md">
+      <div class="text-center mb-10">
+        <h1 class="logo text-white text-4xl mb-2">
+          <i class="fas fa-tint mr-2"></i> ANOPOG WATER
+        </h1>
+        <p class="text-white text-xl">BILLING SYSTEM</p>
+      </div>
+      
+      <div class="auth-card rounded-lg p-8">
+        <div class="mb-6">
+          <ul class="flex border-b">
+            <li class="flex-1 mr-2">
+              <a id="login-tab" class="text-center block border border-blue-500 rounded-t py-2 px-4 bg-blue-500 text-white cursor-pointer" 
+                 onclick="switchTab('login')">Login</a>
+            </li>
+            <li class="flex-1">
+              <a id="signup-tab" class="text-center block border border-white rounded-t py-2 px-4 bg-white text-blue-500 cursor-pointer" 
+                 onclick="switchTab('signup')">Sign Up</a>
+            </li>
+          </ul>
+        </div>
+        
+        <!-- Login Form -->
+        <div id="login-form" class="block">
+          <form>
+            <div class="mb-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="login-email">
+                Email
+              </label>
+              <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                     id="login-email" type="email" placeholder="Email">
+            </div>
+            <div class="mb-6">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="login-password">
+                Password
+              </label>
+              <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                     id="login-password" type="password" placeholder="Password">
+            </div>
+            <div class="mb-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2">
+                Login as:
+              </label>
+              <div class="flex">
+                <div class="mr-4">
+                  <input type="radio" name="role" id="customer-role" value="customer" checked>
+                  <label for="customer-role" class="text-gray-700 text-sm ml-1">Customer</label>
+                </div>
+                <div>
+                  <input type="radio" name="role" id="reader-role" value="reader">
+                  <label for="reader-role" class="text-gray-700 text-sm ml-1">Meter Reader</label>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
+              <button id="login-button" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline" 
+                      type="button" onclick="handleLogin()">
+                Sign In
+              </button>
+              <a class="inline-block align-baseline font-bold text-sm text-blue-500 hover:text-blue-800" href="javascript:void(0)">
+                Forgot Password?
+              </a>
+            </div>
+          </form>
+        </div>
+        
+        <!-- Signup Form -->
+        <div id="signup-form" class="hidden">
+          <form>
+            <div class="mb-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="fullname">
+                Full Name
+              </label>
+              <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                     id="fullname" type="text" placeholder="Full Name">
+            </div>
+            <div class="mb-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="signup-email">
+                Email
+              </label>
+              <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                     id="signup-email" type="email" placeholder="Email">
+            </div>
+            <div class="mb-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="address">
+                Address
+              </label>
+              <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                     id="address" type="text" placeholder="Address">
+            </div>
+            <div class="mb-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="account-number">
+                Account Number
+              </label>
+              <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                     id="account-number" type="text" placeholder="Account Number">
+            </div>
+            <div class="mb-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="signup-password">
+                Password
+              </label>
+              <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                     id="signup-password" type="password" placeholder="Password">
+            </div>
+            <div class="mb-6">
+              <label class="block text-gray-700 text-sm font-bold mb-2" for="confirm-password">
+                Confirm Password
+              </label>
+              <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                     id="confirm-password" type="password" placeholder="Confirm Password">
+            </div>
+            <div class="mb-4">
+              <label class="block text-gray-700 text-sm font-bold mb-2">
+                Register as:
+              </label>
+              <div class="flex">
+                <div class="mr-4">
+                  <input type="radio" name="signup-role" id="signup-customer-role" value="customer" checked>
+                  <label for="signup-customer-role" class="text-gray-700 text-sm ml-1">Customer</label>
+                </div>
+                <div>
+                  <input type="radio" name="signup-role" id="signup-reader-role" value="reader">
+                  <label for="signup-reader-role" class="text-gray-700 text-sm ml-1">Meter Reader</label>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
+              <button id="signup-button" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline" 
+                      type="button" onclick="handleSignup()">
+                Sign Up
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Dashboard -->
+  <div id="customer-dashboard" class="hidden h-screen flex flex-col">
+    <header class="bg-white shadow-md">
+      <div class="container mx-auto px-6 py-3 flex justify-between items-center">
+        <div class="flex items-center">
+          <i class="fas fa-tint text-blue-500 text-2xl mr-2"></i>
+          <h1 class="text-2xl font-bold text-gray-800">ANOPOG WATER</h1>
+        </div>
+        <div class="flex items-center">
+          <span class="mr-4 text-gray-700">Welcome, <span id="customer-name">John Doe</span></span>
+          <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg">
+            <i class="fas fa-sign-out-alt mr-1"></i> Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+      <!-- Sidebar -->
+      <aside class="sidebar w-64 text-white py-6 hidden md:block">
+        <nav>
+          <a href="javascript:void(0)" onclick="showCustomerSection('bills')" class="sidebar-item active flex items-center px-6 py-3 text-gray-300 hover:text-white">
+            <i class="fas fa-file-invoice-dollar w-6"></i>
+            <span>My Bills</span>
+          </a>
+          <a href="javascript:void(0)" onclick="showCustomerSection('payment-history')" class="sidebar-item flex items-center px-6 py-3 text-gray-300 hover:text-white">
+            <i class="fas fa-history w-6"></i>
+            <span>Payment History</span>
+          </a>
+          <a href="javascript:void(0)" onclick="showCustomerSection('consumption')" class="sidebar-item flex items-center px-6 py-3 text-gray-300 hover:text-white">
+            <i class="fas fa-chart-line w-6"></i>
+            <span>Consumption</span>
+          </a>
+          <a href="javascript:void(0)" onclick="showCustomerSection('report-incident')" class="sidebar-item flex items-center px-6 py-3 text-gray-300 hover:text-white">
+            <i class="fas fa-exclamation-triangle w-6"></i>
+            <span>Report Incident</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Mobile Navigation -->
+      <div class="md:hidden bg-gray-800 text-white p-3 w-full">
+        <select id="mobile-nav" class="bg-gray-700 text-white rounded p-2 w-full" onchange="handleMobileNav()">
+          <option value="bills">My Bills</option>
+          <option value="payment-history">Payment History</option>
+          <option value="consumption">Consumption</option>
+          <option value="report-incident">Report Incident</option>
+        </select>
+      </div>
+
+      <!-- Main Content -->
+      <main class="flex-1 overflow-y-auto p-6 bg-gray-100">
+        <!-- Bills Section -->
+        <div id="bills-section" class="customer-section">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">My Water Bills</h2>
+            <div>
+              <button class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg mr-2">
+                <i class="fas fa-sync-alt mr-1"></i> Refresh
+              </button>
+            </div>
+          </div>
+          
+          <div class="grid gap-6 mb-8">
+            <!-- Bill Item 1 -->
+            <div class="bill-item bg-white rounded-lg shadow p-6">
+              <div class="flex justify-between items-start mb-4">
+                <div>
+                  <h3 class="font-bold text-lg text-gray-800">Bill #INV-2025-001</h3>
+                  <p class="text-gray-600">Billing Period: Jan 1 - Jan 31, 2025</p>
+                </div>
+                <div class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+                  Paid
+                </div>
+              </div>
+              <div class="flex justify-between mb-4">
+                <div>
+                  <p class="text-gray-600">Consumption: <span class="font-bold">15 m³</span></p>
+                  <p class="text-gray-600">Due Date: <span class="font-bold">Feb 15, 2025</span></p>
+                </div>
+                <div class="text-right">
+                  <p class="text-gray-600">Amount:</p>
+                  <p class="text-2xl font-bold text-gray-800">$45.75</p>
+                </div>
+              </div>
+              <div class="flex justify-end">
+                <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded mr-2">
+                  <i class="fas fa-eye mr-1"></i> View
+                </button>
+                <button class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded">
+                  <i class="fas fa-file-pdf mr-1"></i> Download PDF
+                </button>
+              </div>
+            </div>
+            
+            <!-- Bill Item 2 -->
+            <div class="bill-overdue bg-white rounded-lg shadow p-6">
+              <div class="flex justify-between items-start mb-4">
+                <div>
+                  <h3 class="font-bold text-lg text-gray-800">Bill #INV-2025-002</h3>
+                  <p class="text-gray-600">Billing Period: Feb 1 - Feb 28, 2025</p>
+                </div>
+                <div class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-medium">
+                  Unpaid
+                </div>
+              </div>
+              <div class="flex justify-between mb-4">
+                <div>
+                  <p class="text-gray-600">Consumption: <span class="font-bold">18 m³</span></p>
+                  <p class="text-gray-600">Due Date: <span class="font-bold text-red-600">Mar 15, 2025</span></p>
+                </div>
+                <div class="text-right">
+                  <p class="text-gray-600">Amount:</p>
+                  <p class="text-2xl font-bold text-gray-800">$52.50</p>
+                </div>
+              </div>
+              <div class="flex justify-end">
+                <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded mr-2">
+                  <i class="fas fa-eye mr-1"></i> View
+                </button>
+                <button class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded mr-2">
+                  <i class="fas fa-file-pdf mr-1"></i> Download PDF
+                </button>
+                <button class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded">
+                  <i class="fas fa-credit-card mr-1"></i> Pay Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment History Section -->
+        <div id="payment-history-section" class="customer-section hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-6">Payment History</h2>
+          
+          <div class="bg-white rounded-lg shadow overflow-hidden mb-6">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Payment Date
+                  </th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Bill #
+                  </th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Amount
+                  </th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Method
+                  </th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Receipt
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200">
+                <tr>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    Feb 10, 2025
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    INV-2025-001
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    $45.75
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    Credit Card
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                      Successful
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <button class="text-blue-500 hover:text-blue-700">
+                      <i class="fas fa-download mr-1"></i> Download
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    Jan 12, 2025
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    INV-2024-012
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    $42.30
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    Bank Transfer
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                      Successful
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <button class="text-blue-500 hover:text-blue-700">
+                      <i class="fas fa-download mr-1"></i> Download
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Consumption Section -->
+        <div id="consumption-section" class="customer-section hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-6">Water Consumption</h2>
+          
+          <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="text-lg font-semibold text-gray-700">Monthly Consumption (m³)</h3>
+              <div class="inline-flex">
+                <button class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-1 rounded-l">
+                  Last 6 months
+                </button>
+                <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1">
+                  Last 12 months
+                </button>
+                <button class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-1 rounded-r">
+                  Year to Date
+                </button>
+              </div>
+            </div>
+            <div class="h-64">
+              <canvas id="consumptionChart"></canvas>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-lg shadow p-6">
+              <h3 class="text-lg font-semibold text-gray-700 mb-4">Average Consumption</h3>
+              <div class="text-center">
+                <span class="text-4xl font-bold text-blue-500">16.4 m³</span>
+                <p class="text-gray-600 mt-2">per month</p>
+              </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow p-6">
+              <h3 class="text-lg font-semibold text-gray-700 mb-4">Highest Consumption</h3>
+              <div class="text-center">
+                <span class="text-4xl font-bold text-red-500">22 m³</span>
+                <p class="text-gray-600 mt-2">August 2024</p>
+              </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow p-6">
+              <h3 class="text-lg font-semibold text-gray-700 mb-4">Lowest Consumption</h3>
+              <div class="text-center">
+                <span class="text-4xl font-bold text-green-500">12 m³</span>
+                <p class="text-gray-600 mt-2">January 2025</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Report Incident Section -->
+        <div id="report-incident-section" class="customer-section hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-6">Report Incident</h2>
+          
+          <div class="bg-white rounded-lg shadow p-6">
+            <form>
+              <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="incident-type">
+                  Incident Type
+                </label>
+                <select class="shadow border rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:shadow-outline" id="incident-type">
+                  <option value="">Select incident type</option>
+                  <option value="leakage">Water Leakage</option>
+                  <option value="no_water">No Water Supply</option>
+                  <option value="quality">Water Quality Issue</option>
+                  <option value="meter">Meter Problem</option>
+                  <option value="billing">Billing Issue</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              
+              <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="incident-location">
+                  Location
+                </label>
+                <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                     id="incident-location" type="text" placeholder="Location of the incident">
+              </div>
+              
+              <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="incident-description">
+                  Description
+                </label>
+                <textarea class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                      id="incident-description" placeholder="Describe the incident in detail" rows="4"></textarea>
+              </div>
+              
+              <div class="mb-6">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="incident-photo">
+                  Upload Photo (Optional)
+                </label>
+                <div class="flex items-center justify-center w-full">
+                  <label for="incident-photo" class="flex flex-col items-center justify-center w-full h-64 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                    <div class="flex flex-col items-center justify-center pt-5 pb-6" id="photo-placeholder">
+                      <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
+                      <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Click to upload</span> or drag and drop</p>
+                      <p class="text-xs text-gray-500">PNG, JPG or JPEG (MAX. 5MB)</p>
+                    </div>
+                    <div id="photo-preview" class="hidden w-full h-full">
+                      <img id="preview-img" class="w-full h-full object-contain" src="" alt="Preview">
+                    </div>
+                    <input id="incident-photo" type="file" class="hidden" accept="image/*" onchange="previewImage(this)"/>
+                  </label>
+                </div>
+              </div>
+              
+              <div class="flex items-center justify-end">
+                <button type="button" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline mr-2">
+                  Cancel
+                </button>
+                <button type="button" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+                        onclick="submitIncident()">
+                  Submit Report
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Reader Dashboard -->
+  <div id="reader-dashboard" class="hidden h-screen flex flex-col">
+    <header class="bg-white shadow-md">
+      <div class="container mx-auto px-6 py-3 flex justify-between items-center">
+        <div class="flex items-center">
+          <i class="fas fa-tint text-blue-500 text-2xl mr-2"></i>
+          <h1 class="text-2xl font-bold text-gray-800">ANOPOG WATER</h1>
+        </div>
+        <div class="flex items-center">
+          <span class="mr-4 text-gray-700">Welcome, <span id="reader-name">Jane Smith</span></span>
+          <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg">
+            <i class="fas fa-sign-out-alt mr-1"></i> Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+      <!-- Sidebar -->
+      <aside class="sidebar w-64 text-white py-6 hidden md:block">
+        <nav>
+          <a href="javascript:void(0)" onclick="showReaderSection('assigned-meters')" class="sidebar-item active flex items-center px-6 py-3 text-gray-300 hover:text-white">
+            <i class="fas fa-list w-6"></i>
+            <span>Assigned Meters</span>
+          </a>
+          <a href="javascript:void(0)" onclick="showReaderSection('add-reading')" class="sidebar-item flex items-center px-6 py-3 text-gray-300 hover:text-white">
+            <i class="fas fa-plus-circle w-6"></i>
+            <span>Add Reading</span>
+          </a>
+          <a href="javascript:void(0)" onclick="showReaderSection('reading-history')" class="sidebar-item flex items-center px-6 py-3 text-gray-300 hover:text-white">
+            <i class="fas fa-history w-6"></i>
+            <span>Reading History</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Mobile Navigation -->
+      <div class="md:hidden bg-gray-800 text-white p-3 w-full">
+        <select id="reader-mobile-nav" class="bg-gray-700 text-white rounded p-2 w-full" onchange="handleReaderMobileNav()">
+          <option value="assigned-meters">Assigned Meters</option>
+          <option value="add-reading">Add Reading</option>
+          <option value="reading-history">Reading History</option>
+        </select>
+      </div>
+
+      <!-- Main Content -->
+      <main class="flex-1 overflow-y-auto p-6 bg-gray-100">
+        <!-- Assigned Meters Section -->
+        <div id="assigned-meters-section" class="reader-section">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">Assigned Meters</h2>
+            <div>
+              <button class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg mr-2">
+                <i class="fas fa-sync-alt mr-1"></i> Refresh
+              </button>
+              <button class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg">
+                <i class="fas fa-filter mr-1"></i> Filter
+              </button>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Meter Card 1 -->
+            <div class="bg-white rounded-lg shadow p-6">
+              <div class="flex justify-between items-start mb-4">
+                <div>
+                  <h3 class="font-bold text-lg text-gray-800">Meter #M20250134</h3>
+                  <p class="text-gray-600">John Doe</p>
+                </div>
+                <div class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium">
+                  Pending
+                </div>
+              </div>
+              <div class="mb-4">
+                <p class="text-gray-600">123 Main Street, Anytown</p>
+                <p class="text-gray-600">Last Reading: <span class="font-bold">152 m³ (Jan 15, 2025)</span></p>
+              </div>
+              <button onclick="showReaderSection('add-reading', 'M20250134')" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded">
+                <i class="fas fa-plus-circle mr-1"></i> Add Reading
+              </button>
+            </div>
+            
+            <!-- Meter Card 2 -->
+            <div class="bg-white rounded-lg shadow p-6">
+              <div class="flex justify-between items-start mb-4">
+                <div>
+                  <h3 class="font-bold text-lg text-gray-800">Meter #M20250189</h3>
+                  <p class="text-gray-600">Jane Smith</p>
+                </div>
+                <div class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium">
+                  Pending
+                </div>
+              </div>
+              <div class="mb-4">
+                <p class="text-gray-600">456 Oak Avenue, Anytown</p>
+                <p class="text-gray-600">Last Reading: <span class="font-bold">78 m³ (Jan 15, 2025)</span></p>
+              </div>
+              <button onclick="showReaderSection('add-reading', 'M20250189')" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded">
+                <i class="fas fa-plus-circle mr-1"></i> Add Reading
+              </button>
+            </div>
+            
+            <!-- Meter Card 3 -->
+            <div class="bg-white rounded-lg shadow p-6">
+              <div class="flex justify-between items-start mb-4">
+                <div>
+                  <h3 class="font-bold text-lg text-gray-800">Meter #M20250212</h3>
+                  <p class="text-gray-600">Bob Johnson</p>
+                </div>
+                <div class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+                  Completed
+                </div>
+              </div>
+              <div class="mb-4">
+                <p class="text-gray-600">789 Pine Road, Anytown</p>
+                <p class="text-gray-600">Last Reading: <span class="font-bold">103 m³ (Feb 10, 2025)</span></p>
+              </div>
+              <button onclick="showReaderSection('add-reading', 'M20250212')" class="w-full bg-gray-300 text-gray-700 py-2 rounded cursor-not-allowed" disabled>
+                <i class="fas fa-check-circle mr-1"></i> Reading Complete
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Reading Section -->
+        <div id="add-reading-section" class="reader-section hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-6">Add Meter Reading</h2>
+          
+          <div class="bg-white rounded-lg shadow p-6">
+            <form>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                  <label class="block text-gray-700 text-sm font-bold mb-2" for="meter-id">
+                    Meter ID
+                  </label>
+                  <select class="shadow border rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:shadow-outline" id="meter-id">
+                    <option value="">Select meter</option>
+                    <option value="M20250134">M20250134 - John Doe</option>
+                    <option value="M20250189">M20250189 - Jane Smith</option>
+                    <option value="M20250212">M20250212 - Bob Johnson</option>
+                  </select>
+                </div>
+                
+                <div>
+                  <label class="block text-gray-700 text-sm font-bold mb-2" for="reading-date">
+                    Reading Date
+                  </label>
+                  <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                       id="reading-date" type="date">
+                </div>
+              </div>
+              
+              <div class="mb-6">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="meter-reading">
+                  Current Reading (m³)
+                </label>
+                <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                     id="meter-reading" type="number" placeholder="Enter current meter reading">
+              </div>
+              
+              <div class="mb-6">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="meter-photo">
+                  Meter Photo
+                </label>
+                <div class="flex items-center justify-center w-full">
+                  <label for="meter-photo" class="flex flex-col items-center justify-center w-full border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                    <div class="camera-container flex flex-col items-center justify-center w-full">
+                      <div id="camera-placeholder" class="flex flex-col items-center justify-center pt-5 pb-6">
+                        <i class="fas fa-camera text-4xl text-gray-400 mb-3"></i>
+                        <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Click to take photo</span> or upload</p>
+                        <p class="text-xs text-gray-500">PNG, JPG or JPEG (MAX. 5MB)</p>
+                      </div>
+                      <div id="meter-photo-preview" class="hidden w-full h-full">
+                        <img id="meter-preview-img" class="w-full h-full object-contain" src="" alt="Preview">
+                      </div>
+                    </div>
+                    <input id="meter-photo" type="file" class="hidden" accept="image/*" capture="environment" onchange="previewMeterImage(this)"/>
+                  </label>
+                </div>
+              </div>
+              
+              <div class="mb-6">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="reading-notes">
+                  Notes (Optional)
+                </label>
+                <textarea class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                      id="reading-notes" placeholder="Add any notes about this reading" rows="3"></textarea>
+              </div>
+              
+              <div class="flex items-center justify-end">
+                <button type="button" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline mr-2">
+                  Cancel
+                </button>
+                <button type="button" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+                        onclick="submitReading()">
+                  Submit Reading
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Reading History Section -->
+        <div id="reading-history-section" class="reader-section hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-6">Reading History</h2>
+          
+          <div class="bg-white rounded-lg shadow overflow-hidden mb-6">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Date
+                  </th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Meter ID
+                  </th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Customer
+                  </th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Reading
+                  </th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Photo
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="bg-white divide-y divide-gray-200">
+                <tr>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    Feb 10, 2025
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    M20250212
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    Bob Johnson
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    103 m³
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                      Processed
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <button class="text-blue-500 hover:text-blue-700">
+                      <i class="fas fa-image mr-1"></i> View
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    Jan 15, 2025
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    M20250134
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    John Doe
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    152 m³
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                      Processed
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <button class="text-blue-500 hover:text-blue-700">
+                      <i class="fas fa-image mr-1"></i> View
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    Jan 15, 2025
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    M20250189
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    Jane Smith
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    78 m³
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                      Processed
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <button class="text-blue-500 hover:text-blue-700">
+                      <i class="fas fa-image mr-1"></i> View
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="flex justify-between items-center">
+            <div class="text-sm text-gray-700">
+              Showing <span class="font-medium">1</span> to <span class="font-medium">3</span> of <span class="font-medium">3</span> results
+            </div>
+            <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+              <button class="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:outline-offset-0" disabled>
+                <span class="sr-only">Previous</span>
+                <i class="fas fa-chevron-left h-5 w-5"></i>
+              </button>
+              <button class="relative inline-flex items-center px-4 py-2 text-sm font-semibold bg-blue-500 text-white focus:outline-offset-0">
+                1
+              </button>
+              <button class="relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:outline-offset-0" disabled>
+                <span class="sr-only">Next</span>
+                <i class="fas fa-chevron-right h-5 w-5"></i>
+              </button>
+            </nav>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Connection Status Indicator -->
+  <div id="connection-status" class="sync-indicator online">
+    <i class="fas fa-wifi mr-2"></i> Online
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dexie/3.2.3/dexie.min.js"></script>
+  <script id="app-script">
+    // Authentication Logic
+    function switchTab(tab) {
+      if (tab === 'login') {
+        document.getElementById('login-form').classList.remove('hidden');
+        document.getElementById('login-form').classList.add('block');
+        document.getElementById('signup-form').classList.remove('block');
+        document.getElementById('signup-form').classList.add('hidden');
+        document.getElementById('login-tab').classList.remove('bg-white', 'text-blue-500');
+        document.getElementById('login-tab').classList.add('bg-blue-500', 'text-white');
+        document.getElementById('signup-tab').classList.remove('bg-blue-500', 'text-white');
+        document.getElementById('signup-tab').classList.add('bg-white', 'text-blue-500');
+      } else {
+        document.getElementById('signup-form').classList.remove('hidden');
+        document.getElementById('signup-form').classList.add('block');
+        document.getElementById('login-form').classList.remove('block');
+        document.getElementById('login-form').classList.add('hidden');
+        document.getElementById('signup-tab').classList.remove('bg-white', 'text-blue-500');
+        document.getElementById('signup-tab').classList.add('bg-blue-500', 'text-white');
+        document.getElementById('login-tab').classList.remove('bg-blue-500', 'text-white');
+        document.getElementById('login-tab').classList.add('bg-white', 'text-blue-500');
+      }
+    }
+    
+    function handleLogin() {
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+      const role = document.querySelector('input[name="role"]:checked').value;
+      
+      // Simple validation
+      if (!email || !password) {
+        alert('Please enter both email and password.');
+        return;
+      }
+      
+      // Hide auth section and show appropriate dashboard
+      document.getElementById('auth-section').classList.add('hidden');
+      
+      if (role === 'customer') {
+        document.getElementById('customer-dashboard').classList.remove('hidden');
+        // Initialize customer dashboard
+        setupConsumptionChart();
+      } else {
+        document.getElementById('reader-dashboard').classList.remove('hidden');
+      }
+      
+      // Setup connection status checker
+      setupConnectionStatus();
+    }
+    
+    function handleSignup() {
+      const fullname = document.getElementById('fullname').value;
+      const email = document.getElementById('signup-email').value;
+      const address = document.getElementById('address').value;
+      const accountNumber = document.getElementById('account-number').value;
+      const password = document.getElementById('signup-password').value;
+      const confirmPassword = document.getElementById('confirm-password').value;
+      const role = document.querySelector('input[name="signup-role"]:checked').value;
+      
+      // Simple validation
+      if (!fullname || !email || !address || !accountNumber || !password || !confirmPassword) {
+        alert('Please fill in all fields.');
+        return;
+      }
+      
+      if (password !== confirmPassword) {
+        alert('Passwords do not match.');
+        return;
+      }
+      
+      // Switch to login tab
+      switchTab('login');
+      alert('Account created successfully. Please log in.');
+    }
+    
+    function logout() {
+      document.getElementById('customer-dashboard').classList.add('hidden');
+      document.getElementById('reader-dashboard').classList.add('hidden');
+      document.getElementById('auth-section').classList.remove('hidden');
+      
+      // Clear form fields
+      document.getElementById('login-email').value = '';
+      document.getElementById('login-password').value = '';
+    }
+    
+    // Dashboard Navigation Logic
+    function showCustomerSection(sectionId) {
+      // Hide all sections
+      document.querySelectorAll('.customer-section').forEach(section => {
+        section.classList.add('hidden');
+      });
+      
+      // Show selected section
+      document.getElementById(`${sectionId}-section`).classList.remove('hidden');
+      
+      // Update active state in sidebar
+      document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      event.currentTarget.classList.add('active');
+      
+      // If showing consumption section, init/update chart
+      if (sectionId === 'consumption') {
+        setupConsumptionChart();
+      }
+    }
+    
+    function handleMobileNav() {
+      const sectionId = document.getElementById('mobile-nav').value;
+      showCustomerSection(sectionId);
+    }
+    
+    function showReaderSection(sectionId, meterId) {
+      // Hide all sections
+      document.querySelectorAll('.reader-section').forEach(section => {
+        section.classList.add('hidden');
+      });
+      
+      // Show selected section
+      document.getElementById(`${sectionId}-section`).classList.remove('hidden');
+      
+      // Update active state in sidebar
+      document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      
+      if (event && event.currentTarget) {
+        event.currentTarget.classList.add('active');
+      } else {
+        // If called programmatically (like when clicking "Add Reading" on a meter card)
+        document.querySelector(`[onclick="showReaderSection('${sectionId}')"]`).classList.add('active');
+      }
+      
+      // If meterId is provided, populate the meter selection
+      if (meterId && sectionId === 'add-reading') {
+        const meterSelect = document.getElementById('meter-id');
+        meterSelect.value = meterId;
+      }
+    }
+    
+    function handleReaderMobileNav() {
+      const sectionId = document.getElementById('reader-mobile-nav').value;
+      showReaderSection(sectionId);
+    }
+    
+    // Image Preview Functions
+    function previewImage(input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+          document.getElementById('preview-img').src = e.target.result;
+          document.getElementById('photo-placeholder').classList.add('hidden');
+          document.getElementById('photo-preview').classList.remove('hidden');
+        }
+        
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+    
+    function previewMeterImage(input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+          document.getElementById('meter-preview-img').src = e.target.result;
+          document.getElementById('camera-placeholder').classList.add('hidden');
+          document.getElementById('meter-photo-preview').classList.remove('hidden');
+        }
+        
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+    
+    // Form Submission Functions
+    function submitIncident() {
+      const incidentType = document.getElementById('incident-type').value;
+      const location = document.getElementById('incident-location').value;
+      const description = document.getElementById('incident-description').value;
+      
+      // Basic validation
+      if (!incidentType || !location || !description) {
+        alert('Please fill in all required fields.');
+        return;
+      }
+      
+      alert('Your incident report has been submitted. We will investigate shortly.');
+      
+      // Clear form
+      document.getElementById('incident-type').value = '';
+      document.getElementById('incident-location').value = '';
+      document.getElementById('incident-description').value = '';
+      document.getElementById('incident-photo').value = '';
+      document.getElementById('photo-placeholder').classList.remove('hidden');
+      document.getElementById('photo-preview').classList.add('hidden');
+    }
+    
+    function submitReading() {
+      const meterId = document.getElementById('meter-id').value;
+      const readingDate = document.getElementById('reading-date').value;
+      const meterReading = document.getElementById('meter-reading').value;
+      
+      // Basic validation
+      if (!meterId || !readingDate || !meterReading) {
+        alert('Please fill in all required fields.');
+        return;
+      }
+      
+      if (!document.getElementById('meter-photo').files.length) {
+        alert('Please take or upload a photo of the meter.');
+        return;
+      }
+      
+      alert('Meter reading submitted successfully.');
+      
+      // Show assigned meters section
+      showReaderSection('assigned-meters');
+      
+      // Reset form for next time
+      document.getElementById('meter-id').value = '';
+      document.getElementById('reading-date').value = '';
+      document.getElementById('meter-reading').value = '';
+      document.getElementById('meter-photo').value = '';
+      document.getElementById('reading-notes').value = '';
+      document.getElementById('camera-placeholder').classList.remove('hidden');
+      document.getElementById('meter-photo-preview').classList.add('hidden');
+    }
+    
+    // Chart Setup
+    function setupConsumptionChart() {
+      const ctx = document.getElementById('consumptionChart');
+      
+      // Check if chart already exists
+      if (window.consumptionChart) {
+        window.consumptionChart.destroy();
+      }
+      
+      // Sample data - this would normally come from an API
+      const months = ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb'];
+      const data = [14, 16, 18, 20, 22, 22, 19, 17, 15, 14, 12, 14];
+      
+      window.consumptionChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: months,
+          datasets: [{
+            label: 'Water Consumption (m³)',
+            data: data,
+            backgroundColor: 'rgba(72, 177, 191, 0.2)',
+            borderColor: 'rgba(72, 177, 191, 1)',
+            borderWidth: 2,
+            tension: 0.3,
+            fill: true,
+            pointBackgroundColor: 'rgba(72, 177, 191, 1)',
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: 'Consumption (m³)'
+              }
+            },
+            x: {
+              title: {
+                display: true,
+                text: 'Month'
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              backgroundColor: 'rgba(0, 0, 0, 0.8)',
+              padding: 10,
+              titleFont: {
+                size: 14
+              },
+              bodyFont: {
+                size: 14
+              },
+              callbacks: {
+                label: function(context) {
+                  return `Consumption: ${context.parsed.y} m³`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    // Connection Status Logic
+    function setupConnectionStatus() {
+      const statusIndicator = document.getElementById('connection-status');
+      
+      // Check online status initially
+      updateConnectionStatus();
+      
+      // Listen for online/offline events
+      window.addEventListener('online', updateConnectionStatus);
+      window.addEventListener('offline', updateConnectionStatus);
+      
+      function updateConnectionStatus() {
+        if (navigator.onLine) {
+          statusIndicator.innerHTML = '<i class="fas fa-wifi mr-2"></i> Online';
+          statusIndicator.classList.remove('offline', 'syncing');
+          statusIndicator.classList.add('online');
+          
+          // Simulate sync if we just came back online
+          if (window.wasOffline) {
+            syncData();
+            window.wasOffline = false;
+          }
+        } else {
+          statusIndicator.innerHTML = '<i class="fas fa-exclamation-triangle mr-2"></i> Offline';
+          statusIndicator.classList.remove('online', 'syncing');
+          statusIndicator.classList.add('offline');
+          window.wasOffline = true;
+        }
+      }
+      
+      function syncData() {
+        statusIndicator.innerHTML = '<i class="fas fa-sync fa-spin mr-2"></i> Syncing...';
+        statusIndicator.classList.remove('online', 'offline');
+        statusIndicator.classList.add('syncing');
+        
+        // Simulate sync process
+        setTimeout(() => {
+          statusIndicator.innerHTML = '<i class="fas fa-wifi mr-2"></i> Online';
+          statusIndicator.classList.remove('syncing', 'offline');
+          statusIndicator.classList.add('online');
+        }, 2000);
+      }
+    }
+    
+    // Initialize Database
+    function initDatabase() {
+      const db = new Dexie('anopogWaterDB');
+      
+      db.version(1).stores({
+        bills: '++id,billNumber,customerId,date,amount,status',
+        readings: '++id,meterId,readerId,date,value,status',
+        incidents: '++id,customerId,type,description,status,date',
+        payments: '++id,billId,customerId,amount,method,date,status'
+      });
+      
+      return db;
+    }
+    
+    // Initialize the app
+    document.addEventListener('DOMContentLoaded', function() {
+      // Init database
+      const db = initDatabase();
+      
+      // Set today's date as default for meter reading date
+      const today = new Date().toISOString().split('T')[0];
+      if (document.getElementById('reading-date')) {
+        document.getElementById('reading-date').value = today;
+      }
+    });
+  </script>
+</body>
+</html>
